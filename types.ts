@@ -1,7 +1,7 @@
 
 export type Language = 'fr' | 'ar' | 'en';
 
-export type View = 'WELCOME' | 'LOGIN' | 'SIGNUP' | 'OTP_VERIFICATION' | 'PASSWORD_RESET' | 'EMAIL_VERIFICATION' | 'EMAIL_VERIFIED' | 'PERMISSIONS' | 'HOME' | 'CATEGORY' | 'STORE' | 'CHECKOUT' | 'PAYMENT' | 'CONFIRMATION' | 'FAVORITES' | 'SETTINGS' | 'PROFILE_EDIT' | 'TRACKING' | 'HISTORY' | 'HELP' | 'PRODUCT_ORDER' | 'PRIVACY' | 'NOTIFICATIONS';
+export type View = 'WELCOME' | 'LOGIN' | 'SIGNUP' | 'OTP_VERIFICATION' | 'PASSWORD_RESET' | 'EMAIL_VERIFICATION' | 'EMAIL_VERIFIED' | 'PERMISSIONS' | 'HOME' | 'CATEGORY' | 'STORE' | 'CHECKOUT' | 'PAYMENT' | 'CONFIRMATION' | 'FAVORITES' | 'SETTINGS' | 'PROFILE_EDIT' | 'TRACKING' | 'HISTORY' | 'HELP' | 'PRODUCT_ORDER' | 'PRIVACY' | 'NOTIFICATIONS' | 'ALL_STORES';
 
 export enum CategoryID {
   FOOD = 'food',
@@ -22,6 +22,7 @@ export interface Product {
   storeId?: string;
   storeName?: string;
   category?: CategoryID;
+  productImages?: string[];
 }
 
 export interface Store {
@@ -35,15 +36,21 @@ export interface Store {
   rating?: number;
   deliveryTimeMin?: number;
   deliveryFee?: number;
+  sub_category?: string;
   isOpen?: boolean;
   isFeatured?: boolean;
   hasProducts?: boolean;
+  is_deleted?: boolean;
+  is_new?: boolean;
 }
 
 export interface CartItem {
   product?: Product;
   quantity: number;
   note?: string;
+  image_base64?: string;
+  storeId?: string;
+  storeName?: string;
 }
 
 export type OrderStatus =
@@ -58,7 +65,7 @@ export type OrderStatus =
 export interface Order {
   id: string;
   userId?: string;
-  storeId?: string;
+  storeId?: string; // Kept for backward compatibility if it's a single-store order
   customerName: string;
   phone: string;
   location: { lat: number; lng: number } | null;
@@ -73,9 +80,11 @@ export interface Order {
   timestamp: number;
   storeRating?: number;
   driverRating?: number;
+  delivery_rating?: number;
   category: string;
   storeName?: string;
   delivery_note?: string;
+  deliveryFee?: number;
 }
 
 export interface UserProfile {

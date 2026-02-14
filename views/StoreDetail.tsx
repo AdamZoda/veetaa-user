@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Store, Product, CategoryID, Language } from '../types';
-import { Heart, Star } from 'lucide-react';
+import { Heart, Star, ChevronLeft, ChevronRight, X, ZoomIn, ShoppingCart, Clock, MapPin, Search, ThumbsUp, Info, Plus, Minus, Camera, Send, Share2 } from 'lucide-react';
 import { TRANSLATIONS } from '../constants';
 
 interface StoreDetailProps {
@@ -9,8 +9,163 @@ interface StoreDetailProps {
   favorites: string[];
   onToggleFavorite: (id: string) => void;
   onSelectProduct: (product: Product) => void;
-  onCheckout?: (text?: string, image?: string) => void;
+  onCheckout?: (text?: string, image?: string, price?: number) => void;
+  cartCount?: number;
+  onViewCart?: () => void;
 }
+
+const ImageGallery: React.FC<{ images: string[] }> = ({ images }) => {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [scale, setScale] = useState(1);
+  const [lastTouchTime, setLastTouchTime] = useState(0);
+  const [initialDistance, setInitialDistance] = useState<number | null>(null);
+
+  const nextImage = () => {
+    setCurrentIndex((prev) => (prev + 1) % images.length);
+    setScale(1);
+    setInitialDistance(null);
+  };
+
+  const prevImage = () => {
+    setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
+    setScale(1);
+    setInitialDistance(null);
+  };
+
+  // Pinch to zoom logic
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length === 2) {
+      const dist = Math.hypot(
+        e.touches[0].pageX - e.touches[1].pageX,
+        e.touches[0].pageY - e.touches[1].pageY
+      );
+      setInitialDistance(dist);
+    }
+
+    const now = Date.now();
+    if (now - lastTouchTime < 300) {
+      setScale(prev => prev === 1 ? 2.5 : 1);
+    }
+    setLastTouchTime(now);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (e.touches.length === 2 && initialDistance !== null) {
+      const dist = Math.hypot(
+        e.touches[0].pageX - e.touches[1].pageX,
+        e.touches[0].pageY - e.touches[1].pageY
+      );
+      const newScale = Math.max(1, Math.min(5, (dist / initialDistance) * scale));
+      setScale(newScale);
+    }
+  };
+
+  const handleTouchEnd = () => {
+    setInitialDistance(null);
+  };
+
+  return (
+    <>
+      <div className="relative w-full aspect-square bg-slate-900 rounded-[2rem] overflow-hidden group shadow-2xl">
+        <div
+          className="w-full h-full flex transition-transform duration-500 ease-out"
+          style={{ transform: `translateX(-${currentIndex * 100} %)` }}
+        >
+          {images.map((img, idx) => (
+            <div
+              key={idx}
+              className="w-full h-full flex-shrink-0 flex items-center justify-center p-2 cursor-zoom-in"
+              onClick={() => setIsFullscreen(true)}
+            >
+              <img
+                src={img}
+                alt={`Gallery ${idx} `}
+                className="max-w-full max-h-full object-contain"
+              />
+            </div>
+          ))}
+        </div>
+
+        <div className="absolute bottom-4 right-4 bg-black/40 backdrop-blur-md p-2 rounded-full text-white pointer-events-none">
+          <ZoomIn className="w-4 h-4" />
+        </div>
+
+        {images.length > 1 && (
+          <>
+            <button
+              onClick={(e) => { e.stopPropagation(); prevImage(); }}
+              className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 backdrop-blur-md text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity active:scale-90"
+            >
+              <ChevronLeft className="w-6 h-6" />
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); nextImage(); }}
+              className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 backdrop-blur-md text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity active:scale-90"
+            >
+              <ChevronRight className="w-6 h-6" />
+            </button>
+
+            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-1.5">
+              {images.map((_, idx) => (
+                <div
+                  key={idx}
+                  className={`h - 1.5 rounded - full transition - all ${idx === currentIndex ? 'bg-orange-500 w-6' : 'bg-white/40 w-1.5'} `}
+                />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Fullscreen Zoom Modal */}
+      {isFullscreen && (
+        <div
+          className="fixed inset-0 z-[100] bg-black/98 flex flex-col animate-in fade-in duration-300"
+          onClick={() => setIsFullscreen(false)}
+        >
+          <div className="absolute top-safe right-4 z-[110] p-4">
+            <button
+              onClick={() => setIsFullscreen(false)}
+              className="p-3 bg-slate-900 text-white rounded-full shadow-lg"
+            >
+              <X className="w-6 h-6" />
+            </button>
+          </div>
+
+          <div
+            className="flex-1 w-full flex items-center justify-center overflow-hidden touch-none"
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={images[currentIndex]}
+              className="max-w-full max-h-full object-contain transition-transform duration-200"
+              style={{ transform: `scale(${scale})` }}
+              alt="Zoomed"
+            />
+          </div>
+
+          <div className="p-8 text-center bg-gradient-to-t from-black/60 to-transparent">
+            <p className="text-white/60 text-xs font-bold uppercase tracking-widest mb-4">
+              Pincez avec 2 doigts pour zoomer
+            </p>
+            <div className="flex justify-center gap-2">
+              {images.map((_, idx) => (
+                <div
+                  key={idx}
+                  className={`h - 1 rounded - full transition - all ${idx === currentIndex ? 'bg-orange-500 w-8' : 'bg-white/20 w-2'} `}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
 
 const StoreDetail: React.FC<StoreDetailProps> = ({
   store,
@@ -18,12 +173,15 @@ const StoreDetail: React.FC<StoreDetailProps> = ({
   favorites,
   onToggleFavorite,
   onSelectProduct,
-  onCheckout
+  onCheckout,
+  cartCount = 0,
+  onViewCart
 }) => {
   const t = (key: string) => TRANSLATIONS[language][key] || key;
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [customOrderText, setCustomOrderText] = useState('');
   const [customOrderImage, setCustomOrderImage] = useState<string | null>(null);
+  const [customOrderPrice, setCustomOrderPrice] = useState(0);
 
   // Group products by category if they have category info
   const groupedProducts = React.useMemo(() => {
@@ -61,7 +219,7 @@ const StoreDetail: React.FC<StoreDetailProps> = ({
                 onClick={(e) => { e.stopPropagation(); onToggleFavorite(store.id); }}
                 className="p-2 hover:bg-red-50 rounded-full transition-colors flex-shrink-0"
               >
-                <Heart className={`w-5 h-5 ${favorites.includes(store.id) ? 'text-red-500 fill-red-500' : 'text-slate-300'}`} />
+                <Heart className={`w - 5 h - 5 ${favorites.includes(store.id) ? 'text-red-500 fill-red-500' : 'text-slate-300'} `} />
               </button>
             </div>
             <div className="flex items-center gap-4 mt-2 text-xs font-bold">
@@ -90,10 +248,10 @@ const StoreDetail: React.FC<StoreDetailProps> = ({
                     <button
                       key={cat}
                       onClick={() => setSelectedCategory(cat)}
-                      className={`whitespace-nowrap px-4 py-2 rounded-full font-black text-sm transition-all ${(selectedCategory === cat || (selectedCategory === null && categories[0] === cat))
+                      className={`whitespace - nowrap px - 4 py - 2 rounded - full font - black text - sm transition - all ${(selectedCategory === cat || (selectedCategory === null && categories[0] === cat))
                         ? 'bg-orange-600 text-white shadow-lg'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                        }`}
+                        } `}
                     >
                       {cat}
                     </button>
@@ -129,7 +287,23 @@ const StoreDetail: React.FC<StoreDetailProps> = ({
 
         {/* Custom Order Interface for Stores without Products */}
         {(store.hasProducts === false) && (
-          <div className="space-y-6 text-center animate-in fade-in duration-500">
+          <div className="space-y-6 animate-in fade-in duration-500">
+            {/* Gallery Section */}
+            {(() => {
+              const galleryImages = store.products?.flatMap(p => [p.image, ...(p.productImages || [])]).filter(Boolean) as string[];
+              if (galleryImages && galleryImages.length > 0) {
+                return (
+                  <div className="space-y-4 flex flex-col items-center">
+                    <h3 className="text-lg font-black text-slate-800 self-start px-1">{t('Gallery')}</h3>
+                    <div className="w-full max-w-[240px]">
+                      <ImageGallery images={galleryImages} />
+                    </div>
+                  </div>
+                );
+              }
+              return null;
+            })()}
+
             <div className="bg-gradient-to-br from-orange-50 to-amber-50 rounded-[2.5rem] p-8 border border-orange-100 shadow-sm">
               <h3 className="text-2xl font-black text-slate-800 mb-3">{t('customOrder')}</h3>
               <p className="text-slate-600 font-medium mb-6 leading-relaxed">
@@ -143,6 +317,22 @@ const StoreDetail: React.FC<StoreDetailProps> = ({
                   placeholder={t('writeOrderPlaceholder')}
                   className="w-full p-4 rounded-2xl bg-white border border-orange-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 outline-none min-h-[100px] text-slate-700 font-medium"
                 />
+
+                <div className="flex flex-col gap-3">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">
+                    {t('yourBudget')}
+                  </label>
+                  <div className="relative w-full max-w-[200px]">
+                    <input
+                      type="number"
+                      value={customOrderPrice}
+                      onChange={(e) => setCustomOrderPrice(Number(e.target.value))}
+                      className="w-full bg-white border border-orange-100 rounded-2xl py-3 px-4 text-xl font-black text-slate-900 focus:ring-2 focus:ring-orange-500 outline-none transition-all shadow-sm"
+                      placeholder="0"
+                    />
+                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-black">DH</span>
+                  </div>
+                </div>
 
                 <div className="flex items-center gap-4">
                   <label className="flex-1 cursor-pointer">
@@ -183,7 +373,7 @@ const StoreDetail: React.FC<StoreDetailProps> = ({
             </div>
 
             <button
-              onClick={() => onCheckout?.(customOrderText, customOrderImage || undefined)}
+              onClick={() => onCheckout?.(customOrderText, customOrderImage || undefined, customOrderPrice)}
               disabled={!customOrderText && !customOrderImage}
               className="w-full bg-slate-900 text-white py-4 rounded-[2rem] font-black text-lg shadow-xl shadow-slate-200 hover:bg-black active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -265,6 +455,7 @@ const StoreDetail: React.FC<StoreDetailProps> = ({
             </button>
           </div>
         )}
+
       </div>
     </div>
   );

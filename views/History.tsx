@@ -20,30 +20,30 @@ const History: React.FC<HistoryProps> = ({ language, orders, onOrderAgain, onTra
     // Fetch support number
     getSupportNumber().then(setSupportNumber);
   }, []);
-  
+
   const getStatusConfig = (status: OrderStatus) => {
     switch (status) {
       case 'delivered':
-        return { 
-          label: t('statusDelivered'), 
-          color: 'text-emerald-500 bg-emerald-50 border-emerald-100', 
-          icon: <CheckCircle2 className="w-3 h-3" />, 
+        return {
+          label: t('statusDelivered'),
+          color: 'text-emerald-500 bg-emerald-50 border-emerald-100',
+          icon: <CheckCircle2 className="w-3 h-3" />,
           isFinal: true,
           badgeColor: 'bg-emerald-500'
         };
       case 'refused':
-        return { 
-          label: t('statusRefused'), 
-          color: 'text-red-500 bg-red-50 border-red-100', 
-          icon: <XCircle className="w-3 h-3" />, 
+        return {
+          label: t('statusRefused'),
+          color: 'text-red-500 bg-red-50 border-red-100',
+          icon: <XCircle className="w-3 h-3" />,
           isFinal: true,
           badgeColor: 'bg-red-500'
         };
       default:
-        return { 
-          label: t('statusInProgress'), 
-          color: 'text-orange-500 bg-orange-50 border-orange-100', 
-          icon: <div className="w-2 h-2 bg-orange-500 rounded-full animate-pulse" />, 
+        return {
+          label: t('statusInProgress'),
+          color: 'text-orange-500 bg-orange-50 border-orange-100',
+          icon: <div className="w-2 h-2 bg-orange-500 rounded-full animate-pulse" />,
           isFinal: false,
           badgeColor: 'bg-orange-500'
         };
@@ -81,7 +81,7 @@ const History: React.FC<HistoryProps> = ({ language, orders, onOrderAgain, onTra
                       <h3 className="font-black text-slate-800 tracking-tight">{order.storeName || 'Veetaa Express'}</h3>
                       <div className="flex items-center gap-1 text-[10px] text-slate-400 font-black uppercase tracking-widest">
                         <Clock className="w-3 h-3" />
-                        ID: <span className="text-slate-900 font-bold">{order.id}</span> • {new Date(order.timestamp).toLocaleDateString()}
+                        ID: <span className="text-slate-900 font-bold">{order.id.slice(0, 8)}</span> • {new Date(order.timestamp).toLocaleDateString()}
                       </div>
                     </div>
                   </div>
@@ -95,32 +95,32 @@ const History: React.FC<HistoryProps> = ({ language, orders, onOrderAgain, onTra
                 </div>
 
                 <div className="space-y-2">
-                   <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] px-1">Produits de la commande</p>
-                   <div className="bg-slate-50/50 rounded-2xl p-4 border border-slate-50 space-y-3">
-                      {order.items.length > 0 ? order.items.map((item, i) => (
-                        <div key={i} className="flex items-center justify-between gap-3">
-                           <div className="flex items-center gap-3">
-                              <span className="text-xs font-bold text-slate-700">{item.quantity}x {item.product?.name}</span>
-                           </div>
-                           <span className="text-xs font-black text-slate-400">{(item.product?.price || 0) * item.quantity} DH</span>
+                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] px-1">Produits de la commande</p>
+                  <div className="bg-slate-50/50 rounded-2xl p-4 border border-slate-50 space-y-3">
+                    {order.items.length > 0 ? order.items.map((item, i) => (
+                      <div key={i} className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <span className="text-xs font-bold text-slate-700">{item.quantity}x {item.product?.name}</span>
                         </div>
-                      )) : (
-                        <p className="text-xs font-bold text-slate-500 italic">Commande par texte/image</p>
-                      )}
-                   </div>
+                        <span className="text-xs font-black text-slate-400">{(item.product?.price || 0) * item.quantity} DH</span>
+                      </div>
+                    )) : (
+                      <p className="text-xs font-bold text-slate-500 italic">Commande par texte/image</p>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex gap-2">
                   {!config.isFinal ? (
                     <>
-                      <button 
+                      <button
                         onClick={onTrack}
                         className="flex-1 bg-orange-600 text-white py-4 rounded-2xl font-black text-[10px] uppercase tracking-[0.15em] flex items-center justify-center gap-2 active:scale-95 transition-all shadow-xl shadow-orange-100"
                       >
                         {t('trackDelivery')}
                         <ArrowRight className="w-4 h-4" />
                       </button>
-                      <a 
+                      <a
                         href={`tel:${supportNumber}`}
                         className="p-4 bg-slate-900 text-white rounded-2xl flex items-center justify-center active:scale-95 transition-all shadow-xl gap-2 px-6"
                       >
@@ -129,7 +129,7 @@ const History: React.FC<HistoryProps> = ({ language, orders, onOrderAgain, onTra
                       </a>
                     </>
                   ) : (
-                    <button 
+                    <button
                       onClick={() => onOrderAgain(order)}
                       className="flex-1 bg-slate-900 text-white py-4 rounded-2xl font-black text-[10px] uppercase tracking-[0.15em] flex items-center justify-center gap-2 active:scale-95 transition-all shadow-xl shadow-slate-100"
                     >

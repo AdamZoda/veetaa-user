@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { Product, CategoryID, Language } from '../types';
-import { Camera, FileText, Send, CheckCircle2, X, ZoomIn } from 'lucide-react';
+import { Camera, FileText, ShoppingCart, CheckCircle2, X, ZoomIn, ChevronLeft, ChevronRight, Plus, Minus } from 'lucide-react';
 import { setZoomEnabled } from '../lib/zoomUtils';
 import { TRANSLATIONS } from '../constants';
 
@@ -12,29 +12,158 @@ const HygieiaIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
+const ImageGallery: React.FC<{ images: string[] }> = ({ images }) => {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [scale, setScale] = useState(1);
+  const [lastTouchTime, setLastTouchTime] = useState(0);
+  const [initialDistance, setInitialDistance] = useState<number | null>(null);
+
+  const nextImage = () => {
+    setCurrentIndex((prev) => (prev + 1) % images.length);
+    setScale(1);
+  };
+
+  const prevImage = () => {
+    setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
+    setScale(1);
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length === 2) {
+      const dist = Math.hypot(
+        e.touches[0].pageX - e.touches[1].pageX,
+        e.touches[0].pageY - e.touches[1].pageY
+      );
+      setInitialDistance(dist);
+    }
+
+    const now = Date.now();
+    if (now - lastTouchTime < 300) {
+      setScale(prev => prev === 1 ? 2.5 : 1);
+    }
+    setLastTouchTime(now);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (e.touches.length === 2 && initialDistance !== null) {
+      const dist = Math.hypot(
+        e.touches[0].pageX - e.touches[1].pageX,
+        e.touches[0].pageY - e.touches[1].pageY
+      );
+      const newScale = Math.max(1, Math.min(5, (dist / initialDistance) * scale));
+      setScale(newScale);
+    }
+  };
+
+  const handleTouchEnd = () => {
+    setInitialDistance(null);
+  };
+
+  return (
+    <>
+      <div className="relative w-full aspect-square bg-slate-900 rounded-[2.5rem] overflow-hidden group shadow-2xl ring-4 ring-slate-50">
+        <div
+          className="w-full h-full flex transition-transform duration-500 ease-out"
+          style={{ transform: `translateX(-${currentIndex * 100}%)` }}
+        >
+          {images.map((img, idx) => (
+            <div
+              key={idx}
+              className="w-full h-full flex-shrink-0 flex items-center justify-center p-2 cursor-zoom-in"
+              onClick={() => setIsFullscreen(true)}
+            >
+              <img
+                src={img}
+                alt={`Product ${idx}`}
+                className="max-w-full max-h-full object-contain"
+              />
+            </div>
+          ))}
+        </div>
+
+        <div className="absolute bottom-4 right-4 bg-black/40 backdrop-blur-md p-1.5 rounded-full text-white pointer-events-none">
+          <ZoomIn className="w-4 h-4" />
+        </div>
+
+        {images.length > 1 && (
+          <>
+            <button
+              onClick={(e) => { e.stopPropagation(); prevImage(); }}
+              className="absolute left-3 top-1/2 -translate-y-1/2 p-1.5 bg-white/20 backdrop-blur-md text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity active:scale-90"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); nextImage(); }}
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 bg-white/20 backdrop-blur-md text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity active:scale-90"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+
+            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-1.5">
+              {images.map((_, idx) => (
+                <div
+                  key={idx}
+                  className={`h-1 rounded-full transition-all ${idx === currentIndex ? 'bg-orange-500 w-4' : 'bg-white/40 w-1'}`}
+                />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      {isFullscreen && (
+        <div
+          className="fixed inset-0 z-[100] bg-black/98 flex flex-col animate-in fade-in duration-300"
+          onClick={() => { setIsFullscreen(false); setScale(1); }}
+        >
+          <div className="absolute top-8 right-6 z-[110]">
+            <button className="p-3 bg-slate-900 text-white rounded-full shadow-lg">
+              <X className="w-6 h-6" />
+            </button>
+          </div>
+
+          <div
+            className="flex-1 w-full flex items-center justify-center overflow-hidden touch-none"
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={images[currentIndex]}
+              className="max-w-full max-h-full object-contain transition-transform duration-200"
+              style={{ transform: `scale(${scale})`, touchAction: 'none' }}
+              alt="Zoomed"
+            />
+          </div>
+
+          <div className="p-8 text-center bg-gradient-to-t from-black/60 to-transparent">
+            <p className="text-white/60 text-xs font-black uppercase tracking-[0.2em]">Pincer pour zoomer</p>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
+
 interface ProductOrderViewProps {
   product: Product;
   category: CategoryID;
   language: Language;
-  onConfirm: (product: Product, text: string, image: string | null) => void;
+  onConfirm: (product: Product, quantity: number, text: string, image: string | null) => void;
 }
 
 const ProductOrderView: React.FC<ProductOrderViewProps> = ({ product, category, language, onConfirm }) => {
   const [text, setText] = useState('');
   const [image, setImage] = useState<string | null>(null);
-  const [isImageZoomed, setIsImageZoomed] = useState(false);
-  const [isMagnified, setIsMagnified] = useState(false);
+  const [price, setPrice] = useState(0);
   const isPharmacy = category === CategoryID.PHARMACIE;
   const t = (key: string) => TRANSLATIONS[language][key] || key;
 
-  React.useEffect(() => {
-    if (isImageZoomed) {
-      setZoomEnabled(true);
-    } else {
-      setZoomEnabled(false);
-    }
-    return () => setZoomEnabled(false);
-  }, [isImageZoomed]);
+  // Removed isImageZoomed and isMagnified states, and the useEffect related to setZoomEnabled.
+  // The ImageGallery component now handles image display and basic zoom/magnification internally.
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -45,24 +174,13 @@ const ProductOrderView: React.FC<ProductOrderViewProps> = ({ product, category, 
     }
   };
 
+  const images = [product.image, ...(product.productImages || [])].filter(Boolean) as string[];
+
   return (
     <div className="p-6 space-y-8 animate-in slide-in-from-bottom-10 duration-500">
-      <div className="flex flex-col items-center text-center space-y-4">
-        <div
-          className="w-48 h-48 rounded-[3rem] overflow-hidden shadow-2xl ring-4 ring-slate-50 cursor-pointer active:scale-95 transition-transform relative group"
-          onClick={() => setIsImageZoomed(true)}
-        >
-          <img src={product.image} className="w-full h-full object-cover" alt={product.name} />
-          {/* Zoom indicator */}
-          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all flex items-center justify-center">
-            <div className="bg-white/90 backdrop-blur-sm rounded-full p-2 opacity-0 group-hover:opacity-100 group-active:scale-90 transition-all shadow-lg">
-              <ZoomIn className="w-6 h-6 text-slate-800" />
-            </div>
-          </div>
-          {/* Mobile tap hint */}
-          <div className="absolute bottom-2 right-2 bg-black/60 backdrop-blur-sm rounded-full p-1.5 shadow-lg">
-            <ZoomIn className="w-4 h-4 text-white" />
-          </div>
+      <div className="flex flex-col items-center text-center space-y-6">
+        <div className="w-48 max-w-full">
+          <ImageGallery images={images} />
         </div>
         <div>
           <h2 className="text-3xl font-black text-slate-800 tracking-tight">{product.name}</h2>
@@ -74,34 +192,24 @@ const ProductOrderView: React.FC<ProductOrderViewProps> = ({ product, category, 
         </div>
       </div>
 
-      {/* Image Zoom Modal */}
-      {isImageZoomed && (
-        <div
-          className={`fixed inset-0 z-50 bg-black/95 animate-in fade-in duration-200 ${isMagnified ? 'overflow-auto' : 'flex items-center justify-center p-4'}`}
-          onClick={() => { setIsImageZoomed(false); setIsMagnified(false); }}
-        >
-          <button
-            onClick={() => { setIsImageZoomed(false); setIsMagnified(false); }}
-            className="fixed top-4 right-4 bg-white/10 rounded-full text-white hover:bg-white/20 z-[60] p-3"
-          >
-            <X className="w-6 h-6" />
-          </button>
 
-          <div
-            className={`transition-all duration-300 ${isMagnified ? 'w-[200vw] cursor-zoom-out min-h-screen flex items-center justify-center' : 'relative cursor-zoom-in'}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsMagnified(!isMagnified);
-            }}
-          >
-            <img
-              src={product.image}
-              className={`${isMagnified ? 'w-full h-auto' : 'max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl'}`}
-              alt={product.name}
+      <div className="flex flex-col items-center space-y-4">
+        <div className="w-full max-w-[240px] flex flex-col items-center gap-3">
+          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">
+            {t('yourBudget')}
+          </label>
+          <div className="relative w-full">
+            <input
+              type="number"
+              value={price}
+              onChange={(e) => setPrice(Number(e.target.value))}
+              className="w-full bg-slate-100 border-2 border-slate-100 rounded-[2rem] py-4 px-6 text-3xl font-black text-slate-900 text-center focus:ring-4 focus:ring-orange-100 focus:border-orange-500 outline-none transition-all shadow-inner"
+              placeholder="0"
             />
+            <span className="absolute right-6 top-1/2 -translate-y-1/2 text-slate-400 font-black text-lg">DH</span>
           </div>
         </div>
-      )}
+      </div>
 
       <div className="space-y-6">
         <div className="space-y-3">
@@ -120,7 +228,7 @@ const ProductOrderView: React.FC<ProductOrderViewProps> = ({ product, category, 
         <div className="space-y-3">
           <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1 flex items-center gap-2">
             <Camera className="w-3 h-3" />
-            {isPharmacy ? "Uploader votre Ordonnance" : "Photo de référence (Reçu ou Article)"}
+            {isPharmacy ? "Uploader votre Ordonnance" : "Photo de référence (Reçu ou Article)'optionnel'"}
           </label>
           <div className={`p-8 rounded-[2.5rem] border-2 border-dashed flex flex-col items-center justify-center gap-3 transition-all ${image ? 'bg-emerald-50 border-emerald-500' : 'bg-slate-50 border-slate-200'}`}>
             {image ? (
@@ -142,10 +250,11 @@ const ProductOrderView: React.FC<ProductOrderViewProps> = ({ product, category, 
       </div>
 
       <button
-        onClick={() => onConfirm(product, text, image)}
-        className="w-full bg-orange-600 text-white py-5 rounded-[2rem] font-black text-lg shadow-xl shadow-orange-200 flex items-center justify-center gap-3 active:scale-95 transition-all uppercase tracking-tight"
+        onClick={() => onConfirm({ ...product, price }, 1, text, image)}
+        className="w-full bg-slate-900 text-white py-5 rounded-[2rem] font-black text-lg shadow-xl shadow-slate-200 flex items-center justify-center gap-3 active:scale-95 transition-all uppercase tracking-tight"
       >
-        Valider pour l'achat <Send className="w-5 h-5" />
+        <span>{t('addedToCart') ? t('viewCart') === 'View Cart' ? 'Add to Cart' : 'Ajouter au panier' : 'Ajouter au panier'} • {price} DH</span>
+        <ShoppingCart className="w-5 h-5" />
       </button>
     </div>
   );

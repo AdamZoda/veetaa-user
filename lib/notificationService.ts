@@ -23,7 +23,7 @@ export async function getUserNotifications(
 ) {
     const { limit = 50, unreadOnly = false, type } = options;
 
-    let query = supabase
+    const query = supabase
         .from('notifications')
         .select('*')
         .eq('user_id', userId)
@@ -48,7 +48,7 @@ export async function getUserNotifications(
 export async function getUnreadCount(userId: string): Promise<number> {
     const { count, error } = await supabase
         .from('notifications')
-        .select('*', { count: 'exact', head: true })
+        .select('id', { count: 'exact', head: true })
         .eq('user_id', userId)
         .eq('read', false);
 
@@ -220,30 +220,35 @@ export async function getPreferences(userId: string) {
         .from('notification_preferences')
         .select('*')
         .eq('user_id', userId)
-        .single();
+        .maybeSingle();
 
-    // If no preferences exist, create defaults
-    if (error && error.code === 'PGRST116') {
-        const defaultPrefs = {
-            user_id: userId,
-            order_updates: true,
-            delivery_alerts: true,
-            promotions: true,
-            new_products: false,
-            chat_messages: true,
-            email_notifications: false
-        };
-
-        const { data: newData, error: insertError } = await supabase
-            .from('notification_preferences')
-            .insert(defaultPrefs)
-            .select()
-            .single();
-
-        return { data: newData as NotificationPreferences | null, error: insertError };
+    if (error) {
+        console.error('Error fetching notification preferences:', error);
+        return { data: null, error };
     }
 
-    return { data: data as NotificationPreferences | null, error };
+    if (data) {
+        return { data: data as NotificationPreferences | null, error: null };
+    }
+
+    // If no preferences exist, create defaults using upsert to avoid duplicate key conflicts
+    const defaultPrefs = {
+        user_id: userId,
+        order_updates: true,
+        delivery_alerts: true,
+        promotions: true,
+        new_products: false,
+        chat_messages: true,
+        email_notifications: false
+    };
+
+    const { data: newData, error: upsertError } = await supabase
+        .from('notification_preferences')
+        .upsert(defaultPrefs, { onConflict: 'user_id' })
+        .select()
+        .single();
+
+    return { data: newData as NotificationPreferences | null, error: upsertError };
 }
 
 /**

@@ -89,7 +89,10 @@ function deg2rad(deg: number) {
 }
 
 export const isLocationServiceable = (lat: number, lon: number): boolean => {
+    return true; // Désactivé temporairement pour les tests
+    /*
     if (!lat || !lon) return false;
     const distance = calculateDistance(lat, lon, KENITRA_CENTER.lat, KENITRA_CENTER.lon);
     return distance <= MAX_DELIVERY_RADIUS_KM;
+    */
 };

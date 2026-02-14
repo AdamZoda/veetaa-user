@@ -10,18 +10,32 @@ interface CategoryDetailProps {
   stores: Store[];
   categories: { id: CategoryID; name: string; icon?: any; color?: string }[];
   favorites: string[];
+  subCategories: any[];
   onToggleFavorite: (id: string) => void;
   onSelectStore: (store: Store) => void;
 }
 
-const CategoryDetail: React.FC<CategoryDetailProps> = ({ language, category, stores, categories, favorites, onToggleFavorite, onSelectStore }) => {
-  const filteredStores = stores.filter(s => s.category === category);
-  const categoryInfo = categories.find(c => c.id === category);
+const CategoryDetail: React.FC<CategoryDetailProps> = ({ language, category, stores, categories, subCategories, favorites, onToggleFavorite, onSelectStore }) => {
+  const [selectedSubCategory, setSelectedSubCategory] = useState<string | null>(null);
   const t = (key: string) => TRANSLATIONS[language][key] || key;
+
+  const filteredStoresByCategory = stores.filter(s => s.category === category);
+  const categoryInfo = categories.find(c => c.id === category);
+
+  const subCategoriesList = React.useMemo(() => {
+    return subCategories
+      .filter(sc => sc.category_id === category)
+      .map(sc => sc.name);
+  }, [subCategories, category]);
+
+  const filteredStores = React.useMemo(() => {
+    if (!selectedSubCategory) return filteredStoresByCategory;
+    return filteredStoresByCategory.filter(s => s.sub_category === selectedSubCategory);
+  }, [filteredStoresByCategory, selectedSubCategory]);
 
   const isDirectOrder = [CategoryID.EXPRESS, CategoryID.BOULANGERIE, CategoryID.PRESSING, CategoryID.MARKET].includes(category);
 
-  if (isDirectOrder && filteredStores.length === 0) {
+  if (isDirectOrder && filteredStoresByCategory.length === 0) {
     const systemStore: Store = {
       id: `sys-${category}`,
       name: `${t(category)} ${t('expressService')}`,
@@ -56,49 +70,73 @@ const CategoryDetail: React.FC<CategoryDetailProps> = ({ language, category, sto
         </div>
         <div>
           <h2 className="text-2xl font-black text-slate-900 tracking-tight">{categoryInfo?.name || t(category)}</h2>
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{filteredStores.length} {t('establishments')}</p>
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{filteredStoresByCategory.length} {t('establishments')}</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6">
+      {/* Subcategory Filter */}
+      {subCategoriesList.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto pb-4 no-scrollbar -mx-4 px-4">
+          <button
+            onClick={() => setSelectedSubCategory(null)}
+            className={`flex-shrink-0 px-5 py-2.5 rounded-2xl font-black text-xs transition-all ${!selectedSubCategory
+              ? 'bg-orange-600 text-white shadow-md shadow-orange-100'
+              : 'bg-white border border-slate-100 text-slate-500 hover:bg-slate-50'
+              }`}
+          >
+            {language === 'fr' ? 'Tout' : language === 'en' ? 'All' : 'الكل'}
+          </button>
+          {subCategoriesList.map((sub) => (
+            <button
+              key={sub}
+              onClick={() => setSelectedSubCategory(sub)}
+              className={`flex-shrink-0 px-5 py-2.5 rounded-2xl font-black text-xs transition-all ${selectedSubCategory === sub
+                ? 'bg-orange-600 text-white shadow-md shadow-orange-100'
+                : 'bg-white border border-slate-100 text-slate-500 hover:bg-slate-50'
+                }`}
+            >
+              {sub}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-4">
         {filteredStores.map(store => (
           <div
             key={store.id}
             onClick={() => onSelectStore(store)}
-            className="flex flex-col bg-white rounded-[2.5rem] border border-slate-50 shadow-md relative overflow-hidden group active:scale-[0.98] transition-all"
+            className="flex flex-col bg-white rounded-2xl border border-slate-50 shadow-sm relative overflow-hidden group active:scale-[0.98] transition-all cursor-pointer"
           >
             <button
               onClick={(e) => { e.stopPropagation(); onToggleFavorite(store.id); }}
-              className="absolute top-4 right-4 p-3 bg-white/90 backdrop-blur-md rounded-full z-10 shadow-sm"
+              className="absolute top-2 right-2 p-2 bg-white/90 backdrop-blur-md rounded-full z-10 shadow-sm"
             >
-              <Heart className={`w-5 h-5 ${favorites.includes(store.id) ? 'text-red-500 fill-red-500' : 'text-slate-300'}`} />
+              <Heart className={`w-4 h-4 ${favorites.includes(store.id) ? 'text-red-500 fill-red-500' : 'text-slate-300'}`} />
             </button>
-            <div className="relative">
+            <div className="relative aspect-square overflow-hidden shrink-0">
               <img
                 src={store.image}
-                className="w-full h-44 object-cover"
+                className="w-full h-full object-cover"
                 alt={store.name}
               />
             </div>
-            <div className="p-6 space-y-3">
-              <div className="flex justify-between items-center">
-                <h3 className="font-black text-xl text-slate-900">{store.name}</h3>
-                <div className="flex items-center gap-1 bg-amber-50 px-2 py-1 rounded-lg">
-                  <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
-                  <span className="text-xs font-black text-amber-700">4.8</span>
+            <div className="p-3 space-y-1.5 flex flex-col flex-1">
+              <div className="flex justify-between items-start gap-1">
+                <h3 className="font-bold text-sm text-slate-900 line-clamp-1">{store.name}</h3>
+                <div className="flex items-center gap-0.5 shrink-0">
+                  <Star className="w-2.5 h-2.5 text-amber-500 fill-amber-500" />
+                  <span className="text-[9px] font-black text-amber-700">4.8</span>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1 text-xs font-bold text-slate-500">
-                  <span className="bg-slate-100 px-2 py-1 rounded-lg italic">25-40 min</span>
-                </div>
-                <div className="flex items-center gap-1 text-xs font-black text-orange-600">
-                  {t('delivery')} 15 DH
-                </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-[9px] font-bold text-slate-500">25-40 min</span>
+                <span className="text-[9px] font-black text-orange-600">
+                  {t('delivery')} {store.deliveryFee || 15} DH
+                </span>
               </div>
-              <div className="flex flex-wrap gap-2 pt-1">
-                <span className="text-[10px] font-black uppercase bg-emerald-50 text-emerald-600 px-3 py-1 rounded-full border border-emerald-100">{t('open')}</span>
-                <span className="text-[10px] font-black uppercase bg-blue-50 text-blue-600 px-3 py-1 rounded-full border border-blue-100">{t('popularStore')}</span>
+              <div className="flex gap-1 pt-1 overflow-hidden">
+                <span className="text-[8px] font-black uppercase bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded-full border border-emerald-100 shrink-0">{t('open')}</span>
               </div>
             </div>
           </div>

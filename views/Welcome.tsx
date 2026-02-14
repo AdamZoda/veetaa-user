@@ -17,11 +17,8 @@ const Welcome: React.FC<WelcomeProps> = ({ onStart, language }) => {
       <div className="absolute -bottom-20 -right-20 w-80 h-80 bg-orange-400/20 rounded-full blur-3xl" />
 
       <div className="relative z-10 text-center space-y-8">
-        <div className="w-40 h-40 bg-black rounded-[3rem] flex items-center justify-center shadow-2xl mx-auto rotate-12 mb-8 animate-in zoom-in-50 duration-700 border-4 border-white/10">
-          <img src="/1.png" alt="Veetaa Logo" className="w-28 h-28 object-contain -rotate-12" />
-        </div>
-        <div className="space-y-2 animate-in slide-in-from-bottom-10 duration-1000">
-          <h1 className="text-6xl font-black font-brand tracking-tighter mb-2">Veetaa</h1>
+        <div className="flex flex-col items-center mb-8 animate-in zoom-in-50 duration-1000">
+          <img src="/welcome_page.png" alt="Veetaa" className="w-64 h-auto object-contain mb-2" />
           <p className="text-orange-100 font-semibold text-lg opacity-90 tracking-tight max-w-[280px] mx-auto leading-tight">
             {t('welcome')}
           </p>

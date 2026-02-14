@@ -250,12 +250,11 @@ const Tracking: React.FC<TrackingProps> = ({ language, orders, onBack }) => {
                 <span className="text-sm font-black text-slate-800">{activeOrder.storeName}</span>
               </div>
             )}
-            {activeOrder.total && (
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-slate-600">{t('total')}</span>
-                <span className="text-lg font-black text-orange-600">{activeOrder.total} DH</span>
-              </div>
-            )}
+
+            <div className="flex justify-between items-center pt-2 border-t border-slate-100 mt-2">
+              <span className="text-lg font-black text-slate-800">{t('total')}</span>
+              <span className="text-2xl font-black text-orange-600">{(activeOrder.total + (activeOrder.deliveryFee || 0)).toFixed(2)} DH</span>
+            </div>
           </div>
         </div>
 

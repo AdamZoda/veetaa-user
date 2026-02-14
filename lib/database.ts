@@ -131,12 +131,12 @@ export async function fetchOrdersByUserId(userId: string): Promise<Order[]> {
   if (error || !data) return [];
 
   return data.map(o => ({
-    id: o.id.toString(),
+    id: o.id,
     userId: o.user_id || undefined,
     storeId: o.store_id || undefined,
     customerName: o.customer_name,
     phone: o.profiles?.phone || '',
-    location: o.delivery_lat && o.delivery_lng 
+    location: o.delivery_lat && o.delivery_lng
       ? { lat: o.delivery_lat, lng: o.delivery_lng }
       : null,
     items: o.items || [],
@@ -185,7 +185,7 @@ export async function saveOrderToDb(order: Order): Promise<{ success: boolean; o
     return { success: false, error: error.message };
   }
 
-  return { success: true, orderId: data.id.toString() };
+  return { success: true, orderId: data.id };
 }
 
 /**

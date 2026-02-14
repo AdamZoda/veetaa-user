@@ -59,6 +59,7 @@ export default function App() {
   const [storesData, setStoresData] = useState<Store[]>([]);
   const [productsData, setProductsData] = useState<Product[]>([]);
   const [categoriesData, setCategoriesData] = useState<any[]>([]);
+  const [subCategoriesData, setSubCategoriesData] = useState<any[]>([]);
   const [appSettings, setAppSettings] = useState<AppSettings>({ support_number: '+212600000000' });
 
   useEffect(() => {
@@ -123,6 +124,16 @@ export default function App() {
       }
       const savedFavs = localStorage.getItem('veetaa_favorites');
       if (savedFavs) setFavorites(JSON.parse(savedFavs));
+
+      const savedCart = localStorage.getItem('veetaa_cart');
+      if (savedCart) {
+        try {
+          const parsedCart = JSON.parse(savedCart);
+          setCart(parsedCart);
+        } catch (error) {
+          console.error('Error loading local cart:', error);
+        }
+      }
 
       const savedOrders = localStorage.getItem('veetaa_orders');
       if (savedOrders) {
@@ -192,7 +203,11 @@ export default function App() {
           const nextUser = baseUser
             ? { ...baseUser, id: session.user.id, isLoggedIn: true }
             : { fullName: 'Utilisateur', phone: '', isLoggedIn: true, language, id: session.user.id };
-          localStorage.setItem('veetaa_user', JSON.stringify(nextUser));
+          try {
+            localStorage.setItem('veetaa_user', JSON.stringify(nextUser));
+          } catch (e) {
+            console.warn('LocalStorage quota exceeded during auth change:', e);
+          }
           return nextUser;
         });
       } else if (event === 'SIGNED_OUT') {
@@ -211,6 +226,16 @@ export default function App() {
     };
   }, [language]);
 
+  // Persist cart to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem('veetaa_cart', JSON.stringify(cart));
+    } catch (error) {
+      console.warn('LocalStorage quota exceeded for cart:', error);
+      // If we can't save the whole cart, we still want the app to function
+    }
+  }, [cart]);
+
   // Subscribe to settings changes
   useEffect(() => {
     const unsubscribe = subscribeToSettings((settings) => {
@@ -226,10 +251,11 @@ export default function App() {
   useEffect(() => {
     const fetchCatalog = async () => {
       try {
-        const [categoriesRes, storesRes, productsRes] = await Promise.all([
+        const [categoriesRes, storesRes, productsRes, subCategoriesRes] = await Promise.all([
           supabase.from('categories').select('*').order('display_order', { ascending: true }),
           supabase.from('stores').select('*').order('is_featured', { ascending: false }).order('created_at', { ascending: false }),
-          supabase.from('products').select('*').order('created_at', { ascending: false })
+          supabase.from('products').select('*').order('created_at', { ascending: false }),
+          supabase.from('sub_categories').select('*').order('name', { ascending: true })
         ]);
 
         if (categoriesRes.data && categoriesRes.data.length > 0) {
@@ -260,6 +286,10 @@ export default function App() {
           console.log('📦 Categories table is empty. No categories to display.');
         }
 
+        if (subCategoriesRes.data) {
+          setSubCategoriesData(subCategoriesRes.data);
+        }
+
         if (storesRes.data) {
           const mappedStores: Store[] = storesRes.data.map((store: any) => ({
             id: store.id,
@@ -271,9 +301,11 @@ export default function App() {
             rating: store.rating || undefined,
             deliveryTimeMin: store.delivery_time_min || undefined,
             deliveryFee: store.delivery_fee || undefined,
+            sub_category: store.sub_category || undefined,
             isOpen: store.is_open ?? undefined,
             isFeatured: store.is_featured ?? false,
-            hasProducts: store.has_products ?? true
+            hasProducts: store.has_products ?? true,
+            is_new: store.is_new ?? false
           }));
           setStoresData(mappedStores);
         }
@@ -285,7 +317,8 @@ export default function App() {
             price: Number(product.price),
             image: product.image_url || '',
             description: product.description || undefined,
-            storeId: product.store_id || undefined
+            storeId: product.store_id || undefined,
+            productImages: product.product_images || []
           }));
           setProductsData(mappedProducts);
         }
@@ -413,6 +446,46 @@ export default function App() {
     };
   }, [user?.id, user?.phone, user?.email]);
 
+  const handleAddToCart = async (product: Product, quantity: number, note?: string, image?: string) => {
+    let finalImage = image;
+
+    // Aggressively compress images before adding to cart to save localStorage quota
+    if (image && image.startsWith('data:')) {
+      try {
+        const { compressDataUrl } = await import('./lib/imageUtils');
+        finalImage = await compressDataUrl(image, 400, 0.3);
+      } catch (e) {
+        console.warn('Compression failed, using original:', e);
+      }
+    }
+
+    setCart(prevCart => {
+      // Find index of item with same product ID AND same note (to avoid merging different instructions)
+      const existingItemIndex = prevCart.findIndex(item =>
+        item.product?.id === product.id && item.note === note && item.image_base64 === finalImage
+      );
+
+      if (existingItemIndex > -1) {
+        const updatedCart = [...prevCart];
+        updatedCart[existingItemIndex].quantity += quantity;
+        return updatedCart;
+      }
+
+      const newItem: CartItem = {
+        product,
+        quantity,
+        note,
+        image_base64: finalImage || undefined,
+        storeId: product.storeId,
+        storeName: product.storeName
+      };
+
+      return [...prevCart, newItem];
+    });
+
+    showNotification(t('success'), t('addedToCart'));
+  };
+
   const handlePermissionsGranted = async () => {
     const { data } = await supabase.auth.getUser();
     const newUser = { fullName: pendingName || 'Utilisateur', phone: pendingPhone, isLoggedIn: true, language, id: data?.user?.id };
@@ -446,8 +519,8 @@ export default function App() {
       customer_name: order.customerName,
       status: order.status,
       total_products: order.total,
-      total_final: order.total + 15,
-      delivery_fee: 15,
+      total_final: order.total + (order.deliveryFee || 15),
+      delivery_fee: order.deliveryFee || 15,
       payment_method: order.paymentMethod,
       payment_receipt_base64: order.paymentReceiptImage,
       prescription_base64: order.prescriptionImage,
@@ -460,40 +533,56 @@ export default function App() {
       delivery_note: order.delivery_note
     };
 
+    console.log("Inserting dbOrder:", dbOrder);
     const { data, error } = await supabase.from('orders').insert([dbOrder]).select();
 
     if (error) {
-      console.error("Supabase Error:", error);
-      showNotification(t('error'), t('orderError'));
-      // Save order without images to localStorage to avoid quota errors
+      console.error("Supabase Insertion Error:", error);
+      showNotification(t('error'), t('orderError') + " (" + error.message + ")");
+      // Fallback local save logic... (as before)
       const localOrder = {
         ...order,
         prescriptionImage: order.prescriptionImage ? 'base64_data' : null,
         paymentReceiptImage: order.paymentReceiptImage ? 'base64_data' : null
       };
       setOrders([localOrder, ...orders]);
-      try {
-        localStorage.setItem('veetaa_orders', JSON.stringify([localOrder, ...orders]));
-      } catch (e) {
-        console.warn('localStorage quota exceeded, skipping order save');
-      }
+      try { localStorage.setItem('veetaa_orders', JSON.stringify([localOrder, ...orders])); } catch (e) { }
       setCurrentOrder(localOrder);
       setView('CONFIRMATION');
       setCart([]);
-      setTextOrder('');
-      setPrescriptionImage(null);
     } else if (data) {
-      const finalOrder = { ...order, id: data[0].id.toString() };
+      const orderId = data[0].id;
+
+      // 2. Insérer les articles dans la nouvelle table order_items
+      const orderItems = cart.map(item => ({
+        order_id: orderId,
+        store_id: item.storeId,
+        store_name: item.storeName,
+        product_id: (item.product?.id && !item.product.id.startsWith('custom-')) ? item.product.id : null,
+        product_name: item.product?.name,
+        price: item.product?.price || 0,
+        quantity: item.quantity,
+        note: item.note,
+        image_base64: item.image_base64
+      }));
+
+      const { error: itemsError } = await supabase.from('order_items').insert(orderItems);
+      if (itemsError) console.error("Error inserting order items:", itemsError);
+
+      const finalOrder = { ...order, id: orderId.toString() };
       setOrders([finalOrder, ...orders]);
       if (!user?.id) {
-        localStorage.setItem('veetaa_orders', JSON.stringify([finalOrder, ...orders]));
+        try {
+          localStorage.setItem('veetaa_orders', JSON.stringify([finalOrder, ...orders]));
+        } catch (e) {
+          console.warn('LocalStorage quota exceeded for orders:', e);
+        }
       }
       setCurrentOrder(finalOrder);
       setView('CONFIRMATION');
       setCart([]);
       setTextOrder('');
       setPrescriptionImage(null);
-      // Status will be updated by admin panel - no auto simulation
     }
   };
 
@@ -512,7 +601,11 @@ export default function App() {
     }
     setFavorites(prev => {
       const updated = prev.includes(storeId) ? prev.filter(id => id !== storeId) : [...prev, storeId];
-      localStorage.setItem('veetaa_favorites', JSON.stringify(updated));
+      try {
+        localStorage.setItem('veetaa_favorites', JSON.stringify(updated));
+      } catch (e) {
+        console.warn('LocalStorage quota exceeded for favorites:', e);
+      }
 
       // Sync with database if user has ID
       if (user?.id) {
@@ -544,7 +637,11 @@ export default function App() {
     if (user) {
       const updatedUser = { ...user, language: newLang };
       setUser(updatedUser);
-      localStorage.setItem('veetaa_user', JSON.stringify(updatedUser));
+      try {
+        localStorage.setItem('veetaa_user', JSON.stringify(updatedUser));
+      } catch (e) {
+        console.warn('LocalStorage quota exceeded for user:', e);
+      }
 
       // Update in Supabase if user is logged in
       if (user.id) {
@@ -573,7 +670,11 @@ export default function App() {
         id: data.user.id
       };
       setUser(newUser);
-      localStorage.setItem('veetaa_user', JSON.stringify(newUser));
+      try {
+        localStorage.setItem('veetaa_user', JSON.stringify(newUser));
+      } catch (e) {
+        console.warn('LocalStorage quota exceeded for user:', e);
+      }
 
       // Clear pending credentials
       setPendingEmail('');
@@ -630,15 +731,15 @@ export default function App() {
     setView('LOGIN');
   };
 
-  const handleRateOrder = async (orderId: string, storeRating: number, driverRating: number) => {
+  const handleRateOrder = async (orderId: string, deliveryRating: number) => {
     setOrders(prev => {
-      const updated = prev.map(o => o.id === orderId ? { ...o, storeRating, driverRating } : o);
+      const updated = prev.map(o => o.id === orderId ? { ...o, delivery_rating: deliveryRating } : o);
       if (!user?.id) {
         localStorage.setItem('veetaa_orders', JSON.stringify(updated));
       }
       return updated;
     });
-    await supabase.from('orders').update({ store_rating: storeRating, driver_rating: driverRating }).eq('id', parseInt(orderId));
+    await supabase.from('orders').update({ delivery_rating: deliveryRating }).eq('id', orderId);
     showNotification(t('success'), t('ratingSaved'));
   };
 
@@ -660,7 +761,11 @@ export default function App() {
       phone
     };
     setUser(updatedUser);
-    localStorage.setItem('veetaa_user', JSON.stringify(updatedUser));
+    try {
+      localStorage.setItem('veetaa_user', JSON.stringify(updatedUser));
+    } catch (e) {
+      console.warn('LocalStorage quota exceeded for user profile:', e);
+    }
 
     try {
       if (user.id) {
@@ -691,6 +796,23 @@ export default function App() {
   };
 
   const cartTotal = useMemo(() => cart.reduce((acc, item) => acc + (item.product?.price || 0) * item.quantity, 0), [cart]);
+
+  const deliveryFee = useMemo(() => {
+    if (cart.length === 0) return 0;
+    const storeIds = Array.from(new Set(cart.map(item => item.storeId).filter(Boolean)));
+    if (storeIds.length === 0) return 15;
+    const fees = storeIds.map(id => storesData.find(s => s.id === id)?.deliveryFee ?? 15);
+    const sum = fees.reduce((a, b) => a + b, 0);
+    return Math.round(sum / fees.length);
+  }, [cart, storesData]);
+
+  const updateCartItemQuantity = (index: number, quantity: number) => {
+    setCart(prev => prev.map((item, i) => i === index ? { ...item, quantity } : item));
+  };
+
+  const removeCartItem = (index: number) => {
+    setCart(prev => prev.filter((_, i) => i !== index));
+  };
 
   const handleLogout = async () => {
     try {
@@ -742,7 +864,7 @@ export default function App() {
                 <button onClick={handleBack} className="p-2.5 hover:bg-slate-100 rounded-xl transition-all active:scale-95 flex-shrink-0">
                   <ArrowLeft className={`w-6 h-6 text-slate-700 ${language === 'ar' ? 'rotate-180' : ''}`} />
                 </button>
-              ) : <h1 className="text-2xl font-black font-brand text-gradient truncate">Veetaa</h1>}
+              ) : <img src="/principal_page.png" alt="Veetaa" className="h-10 w-auto object-contain" />}
             </div>
             <div className="flex items-center gap-3 flex-shrink-0">
               <button
@@ -809,12 +931,34 @@ export default function App() {
           onSelectStore={(s) => { setSelectedStore(s); setView('STORE'); }}
           onSeeMoreStores={() => setView('ALL_STORES')}
         />}
-        {view === 'ALL_STORES' && <AllStores
-          stores={storesWithProducts}
-          language={language}
-          categories={categoriesData}
-          onSelectStore={(s) => { setSelectedStore(s); setView('STORE'); }}
-        />}
+        {view === 'ALL_STORES' && (
+          <AllStores
+            stores={storesWithProducts}
+            language={language}
+            categories={categoriesData}
+            subCategories={subCategoriesData}
+            onSelectStore={(store) => {
+              setSelectedStore(store);
+              setView('STORE');
+            }}
+          />
+        )}
+
+        {view === 'CATEGORY' && selectedCategory && (
+          <CategoryDetail
+            language={language}
+            category={selectedCategory}
+            stores={storesWithProducts}
+            categories={categoriesData}
+            subCategories={subCategoriesData}
+            favorites={favorites}
+            onToggleFavorite={toggleFavorite}
+            onSelectStore={(store) => {
+              setSelectedStore(store);
+              setView('STORE');
+            }}
+          />
+        )}
         {view === 'FAVORITES' && <Favorites language={language} stores={storesWithProducts} favorites={favorites} onToggleFavorite={toggleFavorite} onSelectStore={(s) => { setSelectedStore(s); setView('STORE'); }} />}
         {view === 'HISTORY' && <History language={language} orders={orders} onOrderAgain={(o) => { setCart(o.items); setView('CHECKOUT'); }} onTrack={() => setView('TRACKING')} />}
         {view === 'SETTINGS' && <Settings language={language} onLanguageChange={handleLanguageChange} user={user} onEditProfile={handleEditProfile} onLogout={handleLogout} onHelp={() => setView('HELP')} onGoFavorites={() => setView('FAVORITES')} onNotifications={() => setView('NOTIFICATIONS')} onPrivacy={() => setView('PRIVACY')} />}
@@ -823,30 +967,94 @@ export default function App() {
         {view === 'PRIVACY' && <Privacy language={language} onBack={() => setView('SETTINGS')} />}
         {view === 'NOTIFICATIONS' && <Notifications language={language} onBack={() => setView('SETTINGS')} />}
         {view === 'TRACKING' && <Tracking language={language} orders={orders} onBack={() => setView('HOME')} />}
-        {view === 'CATEGORY' && selectedCategory && <CategoryDetail language={language} category={selectedCategory} categories={categoriesData} stores={storesWithProducts} favorites={favorites} onToggleFavorite={toggleFavorite} onSelectStore={(s) => { setSelectedStore(s); setView('STORE'); }} />}
-        {view === 'STORE' && selectedStore && <StoreDetail store={selectedStore} language={language} favorites={favorites} onToggleFavorite={toggleFavorite} onSelectProduct={(p) => { setSelectedProduct(p); setView('PRODUCT_ORDER'); }} onCheckout={(text, image) => {
-          setTextOrder(text || '');
-          setPrescriptionImage(image || null);
-          if (!user) {
-            setReturnPixel('CHECKOUT');
-            setView('LOGIN');
-          } else {
-            setView('CHECKOUT');
-          }
-        }} />}
-        {view === 'PRODUCT_ORDER' && selectedProduct && <ProductOrderView product={selectedProduct} category={selectedCategory!} language={language} onConfirm={(p, t, i) => {
-          setCart([{ product: p, quantity: 1 }]);
-          setTextOrder(t);
-          setPrescriptionImage(i);
-          if (!user) {
-            setReturnPixel('CHECKOUT');
-            setView('LOGIN');
-          } else {
-            setView('CHECKOUT');
-          }
-        }} />}
-        {view === 'CHECKOUT' && <Checkout language={language} user={user} cart={cart} textOrder={textOrder} prescriptionImage={prescriptionImage} total={cartTotal} selectedStore={selectedStore} selectedCategory={selectedCategory!} onPlaceOrder={saveOrder} />}
-        {view === 'CONFIRMATION' && currentOrder && <Confirmation language={language} order={currentOrder} onHome={() => setView('HOME')} onTrack={() => setView('TRACKING')} onRate={handleRateOrder} />}
+        {view === 'STORE' && selectedStore && (
+          <StoreDetail
+            store={selectedStore}
+            language={language}
+            favorites={favorites}
+            onToggleFavorite={toggleFavorite}
+            onSelectProduct={(p) => { setSelectedProduct(p); setView('PRODUCT_ORDER'); }}
+            cartCount={cart.reduce((sum, item) => sum + item.quantity, 0)}
+            onViewCart={() => {
+              if (!user) {
+                setReturnPixel('CHECKOUT');
+                setView('LOGIN');
+              } else {
+                setView('CHECKOUT');
+              }
+            }}
+            onCheckout={(text, image, price) => {
+              const customProduct: Product = {
+                id: 'custom-' + Date.now(),
+                name: text ? (text.length > 20 ? text.substring(0, 20) + '...' : text) : (selectedStore.type === 'prescription' ? 'Ordonnance' : 'Commande spéciale'),
+                price: price || 20,
+                image: image || selectedStore.image,
+                storeId: selectedStore.id,
+                storeName: selectedStore.name,
+                category: selectedStore.category
+              };
+              handleAddToCart(customProduct, 1, text, image || undefined);
+            }}
+          />
+        )}
+        {view === 'PRODUCT_ORDER' && selectedProduct && (
+          <ProductOrderView
+            product={selectedProduct}
+            category={selectedCategory!}
+            language={language}
+            onConfirm={(p, q, t, i) => {
+              handleAddToCart(p, q, t, i || undefined);
+              handleBack();
+            }}
+          />
+        )}
+        {view === 'CHECKOUT' && (
+          <Checkout
+            language={language}
+            user={user}
+            cart={cart}
+            textOrder={textOrder}
+            prescriptionImage={prescriptionImage}
+            total={cartTotal}
+            deliveryFee={deliveryFee}
+            selectedStore={selectedStore}
+            selectedCategory={selectedCategory!}
+            onPlaceOrder={saveOrder}
+            onUpdateCartItem={updateCartItemQuantity}
+            onRemoveCartItem={removeCartItem}
+            onBack={handleBack}
+          />
+        )}
+        {view === 'CONFIRMATION' && currentOrder && (
+          <Confirmation
+            language={language}
+            order={currentOrder}
+            onHome={() => setView('HOME')}
+            onTrack={() => setView('TRACKING')}
+            onRate={handleRateOrder}
+          />
+        )}
+        {/* Persistent Floating Cart Button */}
+        {cart.length > 0 && !['WELCOME', 'LOGIN', 'SIGNUP', 'OTP', 'EMAIL_VERIFICATION', 'EMAIL_VERIFIED', 'PASSWORD_RESET', 'PERMISSIONS', 'CHECKOUT', 'CONFIRMATION'].includes(view) && (
+          <div className="fixed bottom-24 right-6 z-40 animate-in fade-in zoom-in duration-500">
+            <button
+              onClick={() => {
+                if (!user) {
+                  setReturnPixel('CHECKOUT');
+                  setView('LOGIN');
+                } else {
+                  setView('CHECKOUT');
+                }
+              }}
+              className="bg-slate-900 text-white h-16 w-16 rounded-full shadow-2xl flex items-center justify-center active:scale-95 transition-all group border-4 border-white/20 relative"
+            >
+              <ShoppingCart className="w-7 h-7" />
+              <div className="absolute -top-1 -left-1 bg-orange-600 text-white text-[10px] font-black w-6 h-6 flex items-center justify-center rounded-full border-2 border-slate-900 shadow-lg">
+                {cart.reduce((acc, item) => acc + item.quantity, 0)}
+              </div>
+            </button>
+          </div>
+        )}
       </main>
     </div>
   );

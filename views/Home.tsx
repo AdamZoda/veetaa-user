@@ -437,6 +437,35 @@ const Home: React.FC<HomeProps> = ({ onSelectCategory, onSelectStore, favorites,
               ))}
             </div>
           </div>
+
+          {/* New Stores Row */}
+          {storeSource.some(s => s.is_new) && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between px-1">
+                <h3 className="text-lg font-black text-slate-800 tracking-tight">{t('newStores')}</h3>
+              </div>
+              <div className="flex gap-4 overflow-x-auto no-scrollbar pb-1 px-1">
+                {storeSource.filter(s => s.is_new).map((store, idx) => (
+                  <div
+                    key={`new-${store.id}-${idx}`}
+                    className="min-w-[220px] bg-white rounded-[2rem] border border-slate-50 p-3 shadow-sm flex flex-col gap-3 group active:scale-95 transition-all cursor-pointer"
+                  >
+                    <div className="relative">
+                      <img src={store.image} className="w-full aspect-square object-cover rounded-2xl" alt={store.name} />
+                      <div className="absolute top-3 left-3 bg-orange-600 text-white text-[8px] font-black px-2 py-1 rounded-full uppercase tracking-widest shadow-lg">
+                        NEW
+                      </div>
+                    </div>
+                    <div className="px-1">
+                      <h4 className="font-bold text-[11px] text-slate-800 line-clamp-1">{store.name}</h4>
+                      <p className="text-[8px] font-black text-slate-400 uppercase truncate">{store.category}</p>
+                    </div>
+                    <button className="w-full bg-slate-900 text-white py-2 rounded-xl text-[9px] font-black uppercase tracking-widest" onClick={() => onSelectStore(store)}>{t('viewStore')}</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

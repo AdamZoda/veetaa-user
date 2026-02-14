@@ -18,6 +18,7 @@ export const TRANSLATIONS: Record<Language, any> = {
     popular: "Populaires à proximité",
     viewAll: "Tout voir",
     allStores: "Tous les magasins",
+    newStores: "Nouveaux Magasins",
     seeMore: "Voir plus",
     showLess: "Voir moins",
     settings: "Paramètres",
@@ -32,6 +33,7 @@ export const TRANSLATIONS: Record<Language, any> = {
     totalOrders: "total",
     myOrders: "Mes Commandes",
     trackOrder: "Suivre ma livraison",
+    Gallery: "Galerie",
     // Login & Signup
     welcomeBack: "Bon retour ! 👋",
     enterEmailToContinue: "Entrez votre email pour continuer.",
@@ -116,6 +118,9 @@ export const TRANSLATIONS: Record<Language, any> = {
     pressing: "Pressing",
     legumes: "Légumes",
     market: "Market",
+    yourBudget: "Votre Budget Total  que tu as consommé ",
+    totalAmount: "Montant Total",
+    enterPrice: "Saisissez le prix",
     // Store views
     popularStores: "Magasins Populaires",
     viewStore: "Voir le magasin",
@@ -222,9 +227,13 @@ export const TRANSLATIONS: Record<Language, any> = {
     yourOpinionMatters: "Votre avis compte",
     rateRestaurant: "Notez le restaurant",
     rateDriver: "Notez le livreur",
+    rateDelivery: "Notez la livraison",
+    deliveryRatingPrompt: "Comment s'est passée votre livraison ?",
     submitRating: "Envoyer mon avis",
     thankYouRating: "Merci pour votre retour",
     ratingReceived: "Votre avis nous aide à améliorer le service.",
+    ribSecurityMessage: "Paiement 100% sécurisé. En cas de problème, nous pouvons vous rembourser instantanément.",
+    adminValidationMessage: "Votre commande sera traitée par l'administration pour validation.",
     backHome: "Retour à l'accueil",
     // New Translations
     min: "min",
@@ -241,7 +250,7 @@ export const TRANSLATIONS: Record<Language, any> = {
     products: "Produits",
     noResults: "Aucun résultat",
     tryAnotherSearch: "Essayez une autre recherche",
-    customOrderDescription: "Ce magasin n'affiche pas de produits spécifiques. Vous pouvez commander ce que vous voulez en décrivant votre commande ou en téléchargeant une photo.",
+    customOrderDescription: "écrite  ici tout les produit de puis le menu et   et ecrit le prix total dans la case ",
     writeOrderPlaceholder: "Décrivez votre commande ici...",
     addImage: "Ajouter une photo",
     freeDelivery: "Livraison Gratuite",
@@ -251,7 +260,10 @@ export const TRANSLATIONS: Record<Language, any> = {
     bakeryPromo: "Promo Boulangerie",
     bakeryDiscount: "-20% sur les viennoiseries",
     deliveringTo: "Livrer à",
-    pharmacyPlaceholder: "Listez vos médicaments ici..."
+    pharmacyPlaceholder: "Listez vos médicaments ici...",
+    addedToCart: "Ajouté au panier !",
+    viewCart: "Voir le panier",
+    continueShopping: "Continuer les achats",
   },
   ar: {
     allStores: "جميع المتاجر",
@@ -283,6 +295,7 @@ export const TRANSLATIONS: Record<Language, any> = {
     totalOrders: "المجموع",
     myOrders: "طلباتي السابقة",
     trackOrder: "تتبع طلبي",
+    Gallery: "معرض الصور",
     // Login & Signup
     welcomeBack: "أهلاً بعودتك ! 👋",
     enterEmailToContinue: "أدخل بريدك الإلكتروني للمتابعة.",
@@ -366,6 +379,10 @@ export const TRANSLATIONS: Record<Language, any> = {
     legumes: "خضروات",
     market: "سوق",
     express: "سريع",
+    newStores: "المتاجر الجديدة",
+    yourBudget: "ميزانيتك / السعر (درهم)",
+    totalAmount: "المبلغ الإجمالي",
+    enterPrice: "أدخل السعر",
     // Store views
     popularStores: "المتاجر الشائعة",
     viewStore: "عرض المتجر",
@@ -471,9 +488,13 @@ export const TRANSLATIONS: Record<Language, any> = {
     yourOpinionMatters: "رأيك مهم",
     rateRestaurant: "قيم المطعم",
     rateDriver: "قيم السائق",
+    rateDelivery: "قيم التوصيل",
+    deliveryRatingPrompt: "كيف كانت تجربة التوصيل؟",
     submitRating: "إرسال التقييم",
     thankYouRating: "شكراً لتقييمك",
     ratingReceived: "تقييمك يساعدنا على تحسين الخدمة.",
+    ribSecurityMessage: "دفع آمن 100٪. في حالة حدوث مشكلة، يمكننا إعادة أموالك فوراً.",
+    adminValidationMessage: "سيتم معالجة طلبك من قبل الإدارة للتحقق.",
     backHome: "العودة للرئيسية",
     // New Translations
     min: "دقيقة",
@@ -500,7 +521,10 @@ export const TRANSLATIONS: Record<Language, any> = {
     bakeryPromo: "عروض المخبزة",
     bakeryDiscount: "-20% على الحلويات",
     deliveringTo: "التوصيل إلى",
-    pharmacyPlaceholder: "اكتب أسماء الأدوية هنا..."
+    pharmacyPlaceholder: "اكتب أسماء الأدوية هنا...",
+    addedToCart: "تمت الإضافة إلى السلة!",
+    viewCart: "عرض السلة",
+    continueShopping: "مواصلة التسوق",
   },
   en: {
     welcome: "Everything you want, delivered fast.",
@@ -532,6 +556,7 @@ export const TRANSLATIONS: Record<Language, any> = {
     totalOrders: "total",
     myOrders: "My Orders",
     trackOrder: "Track my order",
+    Gallery: "Gallery",
     // Login & Signup
     welcomeBack: "Welcome back! 👋",
     enterEmailToContinue: "Enter your email to continue.",
@@ -616,6 +641,10 @@ export const TRANSLATIONS: Record<Language, any> = {
     legumes: "Vegetables",
     market: "Market",
     express: "Express",
+    newStores: "New Stores",
+    yourBudget: "Your Budget / Price (DH)",
+    totalAmount: "Total Amount",
+    enterPrice: "Enter price",
     // Store views
     popularStores: "Popular Stores",
     viewStore: "View Store",
@@ -719,9 +748,13 @@ export const TRANSLATIONS: Record<Language, any> = {
     yourOpinionMatters: "Your opinion matters",
     rateRestaurant: "Rate the restaurant",
     rateDriver: "Rate the driver",
+    rateDelivery: "Rate the delivery",
+    deliveryRatingPrompt: "How was your delivery experience?",
     submitRating: "Submit rating",
     thankYouRating: "Thank you for your feedback",
     ratingReceived: "Your feedback helps us improve the service.",
+    ribSecurityMessage: "100% secure payment. We can refund you instantly if there is an issue.",
+    adminValidationMessage: "Your order will be processed by administration for validation.",
     backHome: "Back to home",
     // New Translations
     min: "min",
@@ -748,7 +781,10 @@ export const TRANSLATIONS: Record<Language, any> = {
     bakeryPromo: "Bakery Promo",
     bakeryDiscount: "-20% on pastries",
     deliveringTo: "Deliver to",
-    pharmacyPlaceholder: "List your medicines here..."
+    pharmacyPlaceholder: "List your medicines here...",
+    addedToCart: "Added to cart!",
+    viewCart: "View Cart",
+    continueShopping: "Continue Shopping",
   },
 };
 
